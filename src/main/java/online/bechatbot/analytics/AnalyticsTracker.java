@@ -100,7 +100,27 @@ public class AnalyticsTracker {
 
         httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenAccept(response -> {
-                    if (response.statusCode() != 201) {
+                    if (response.statusCode() == 201 || response.statusCode() == 200) {
+                        String body = response.body();
+                        if (body != null && body.contains("\"latest_version\"")) {
+                            // Extract the version string using basic string manipulation to avoid JSON library dependencies
+                            int keyIndex = body.indexOf("\"latest_version\"");
+                            int startQuote = body.indexOf("\"", keyIndex + 16);
+                            if (startQuote != -1) {
+                                int endQuote = body.indexOf("\"", startQuote + 1);
+                                if (endQuote != -1) {
+                                    String latestVersion = body.substring(startQuote + 1, endQuote);
+                                    if (!latestVersion.equals(pluginVersion) && !latestVersion.isEmpty()) {
+                                        plugin.getLogger().warning("========================================");
+                                        plugin.getLogger().warning("A new update is available for " + pluginName + "!");
+                                        plugin.getLogger().warning("Current version: " + pluginVersion);
+                                        plugin.getLogger().warning("Latest version: " + latestVersion);
+                                        plugin.getLogger().warning("========================================");
+                                    }
+                                }
+                            }
+                        }
+                    } else {
                         plugin.getLogger().warning("Failed to send analytics data. Status: " + response.statusCode());
                     }
                 })
